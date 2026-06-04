@@ -1,0 +1,1 @@
+Follow basic component structure and reusability.
