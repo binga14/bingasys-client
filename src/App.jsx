@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  AtSign,
   KeyRound,
   Link,
   LogOut,
@@ -316,9 +317,14 @@ function Dashboard({ token, user, onLogout }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const shopifyOauthResult = useMemo(() => readShopifyOAuthResult(), [])
+  const metaOauthResult = useMemo(() => readMetaOAuthResult(), [])
   const oauthError = shopifyOauthResult.error
+  const metaOauthError = metaOauthResult.error
   const notice =
-    shopifyOauthResult.connected && `${shopifyOauthResult.shop || 'Shopify'} connected.`
+    (shopifyOauthResult.connected &&
+      `${shopifyOauthResult.shop || 'Shopify'} connected.`) ||
+    (metaOauthResult.authorized &&
+      'Meta authorized. Choose the Facebook Page Bingasys should connect.')
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -348,15 +354,23 @@ function Dashboard({ token, user, onLogout }) {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (shopifyOauthResult.connected || shopifyOauthResult.error || shopifyOauthResult.shop) {
+    if (
+      shopifyOauthResult.connected ||
+      shopifyOauthResult.error ||
+      shopifyOauthResult.shop ||
+      metaOauthResult.authorized ||
+      metaOauthResult.error
+    ) {
       params.delete('shopify')
       params.delete('shopify_error')
       params.delete('shop')
+      params.delete('meta')
+      params.delete('meta_error')
       const query = params.toString()
       const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}`
       window.history.replaceState(null, '', nextUrl)
     }
-  }, [shopifyOauthResult])
+  }, [shopifyOauthResult, metaOauthResult])
 
   return (
     <main className="app-shell">
@@ -382,7 +396,9 @@ function Dashboard({ token, user, onLogout }) {
         <StatusRail status={status} loading={loading} />
       </section>
 
-      {(error || oauthError) && <p className="banner-error">{error || oauthError}</p>}
+      {(error || oauthError || metaOauthError) && (
+        <p className="banner-error">{error || oauthError || metaOauthError}</p>
+      )}
       {notice && <p className="banner-success">{notice}</p>}
 
       <section className="integration-grid">
@@ -390,20 +406,17 @@ function Dashboard({ token, user, onLogout }) {
           description="Allow Bingasys Core to read products, inventory, and order data."
           icon={<ShoppingBag size={22} />}
           loading={loading}
-          onSaved={refresh}
           saved={shopify}
           token={token}
-          type="shopify"
           title="Shopify store"
         />
-        <IntegrationForm
+        <MetaIntegrationPanel
           description="Enable Messenger and Instagram webhook verification and replies."
           icon={<MessageCircle size={22} />}
           loading={loading}
           onSaved={refresh}
           saved={meta}
           token={token}
-          type="meta"
           title="Meta accounts"
         />
       </section>
@@ -436,10 +449,9 @@ function StatusRail({ status, loading }) {
   )
 }
 
-function IntegrationForm({ description, icon, loading, onSaved, saved, token, type, title }) {
-  const [values, setValues] = useState(initialValues(type))
+function IntegrationForm({ description, icon, loading, saved, token, title }) {
+  const [values, setValues] = useState(initialValues())
   const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
   const connected = Boolean(saved?.connected)
@@ -451,37 +463,22 @@ function IntegrationForm({ description, icon, loading, onSaved, saved, token, ty
   const submit = async (event) => {
     event.preventDefault()
     setError('')
-    setMessage('')
 
-    if (type === 'shopify') {
-      const validationError = validateShopifyStore(values.store_domain)
-      if (validationError) {
-        setError(validationError)
-        return
-      }
+    const validationError = validateShopifyStore(values.store_domain)
+    if (validationError) {
+      setError(validationError)
+      return
     }
 
     setSaving(true)
 
     try {
-      if (type === 'shopify') {
-        const response = await apiRequest('/api/integrations/shopify/oauth/start', {
-          method: 'POST',
-          token,
-          body: { store_domain: values.store_domain },
-        })
-        window.location.assign(response.authorization_url)
-        return
-      }
-
-      await apiRequest(`/api/integrations/${type}`, {
-        method: 'PUT',
+      const response = await apiRequest('/api/integrations/shopify/oauth/start', {
+        method: 'POST',
         token,
-        body: values,
+        body: { store_domain: values.store_domain },
       })
-      setMessage(`${title} connected.`)
-      setValues(initialValues(type))
-      onSaved()
+      window.location.assign(response.authorization_url)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -501,85 +498,234 @@ function IntegrationForm({ description, icon, loading, onSaved, saved, token, ty
 
       <div className={connected ? 'connection-state connected' : 'connection-state'}>
         <span>{connected ? 'Connected' : loading ? 'Checking' : 'Not connected'}</span>
-        {type === 'shopify' && connected && <small>OAuth access enabled</small>}
-        {type !== 'shopify' && connected && saved?.access_token_last4 && (
-          <small>Token ends in {saved.access_token_last4}</small>
-        )}
+        {connected && <small>OAuth access enabled</small>}
       </div>
 
-      {type === 'shopify' && saved?.store_domain && (
+      {saved?.store_domain && (
         <p className="saved-value">
           <Store size={16} />
           {saved.store_domain}
         </p>
       )}
-      {type === 'meta' && saved?.page_id && (
-        <p className="saved-value">
-          <Link size={16} />
-          Page {saved.page_id}
-        </p>
-      )}
 
       <form className="integration-form" onSubmit={submit}>
-        {type === 'shopify' ? (
-          <>
-            <TextField
-              label="Shopify .myshopify.com store"
-              onChange={(value) => update('store_domain', value)}
-              placeholder="youvfashion.myshopify.com"
-              value={values.store_domain}
-            />
-          </>
-        ) : (
-          <>
-            <TextField
-              label="Meta page ID"
-              onChange={(value) => update('page_id', value)}
-              placeholder="123456789"
-              value={values.page_id}
-            />
-            <TextField
-              label="Meta access token"
-              onChange={(value) => update('access_token', value)}
-              placeholder="EAAB..."
-              type="password"
-              value={values.access_token}
-            />
-            <TextField
-              label="Instagram business account ID"
-              onChange={(value) => update('instagram_business_account_id', value)}
-              placeholder="Optional"
-              required={false}
-              value={values.instagram_business_account_id}
-            />
-            <TextField
-              label="Webhook verify token"
-              onChange={(value) => update('webhook_verify_token', value)}
-              placeholder="Create a shared verify token"
-              value={values.webhook_verify_token}
-            />
-          </>
-        )}
+        <TextField
+          label="Shopify .myshopify.com store"
+          onChange={(value) => update('store_domain', value)}
+          placeholder="youvfashion.myshopify.com"
+          value={values.store_domain}
+        />
 
         {error && <p className="form-error">{error}</p>}
-        {message && <p className="form-success">{message}</p>}
 
         <button className="primary-button" disabled={saving} type="submit">
-          {saving ? (
-            <RefreshCw className="spin" size={18} />
-          ) : type === 'shopify' ? (
-            <ExternalLink size={18} />
-          ) : (
-            <Check size={18} />
-          )}
-          {type === 'shopify'
-            ? connected
-              ? 'Reconnect Shopify'
-              : 'Connect Shopify'
-            : 'Save connection'}
+          {saving ? <RefreshCw className="spin" size={18} /> : <ExternalLink size={18} />}
+          {connected ? 'Reconnect Shopify' : 'Connect Shopify'}
         </button>
       </form>
     </article>
+  )
+}
+
+function MetaIntegrationPanel({ description, icon, loading, onSaved, saved, token, title }) {
+  const [pages, setPages] = useState([])
+  const [pagesLoading, setPagesLoading] = useState(false)
+  const [savingPageId, setSavingPageId] = useState('')
+  const [error, setError] = useState('')
+
+  const facebookConnected = Boolean(saved?.facebook_connected)
+  const instagramConnected = Boolean(saved?.instagram_connected)
+  const canChoosePage = Boolean(saved?.oauth_authorized && !facebookConnected)
+
+  const loadPages = useCallback(async () => {
+    if (!canChoosePage) {
+      return
+    }
+
+    setPagesLoading(true)
+    setError('')
+    try {
+      const response = await apiRequest('/api/integrations/meta/pages', { token })
+      setPages(response.pages || [])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setPagesLoading(false)
+    }
+  }, [canChoosePage, token])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadPages()
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [loadPages])
+
+  const connectMeta = async () => {
+    setError('')
+    setSavingPageId('oauth')
+    try {
+      const response = await apiRequest('/api/integrations/meta/oauth/start', {
+        method: 'POST',
+        token,
+      })
+      window.location.assign(response.authorization_url)
+    } catch (err) {
+      setError(err.message)
+      setSavingPageId('')
+    }
+  }
+
+  const selectPage = async (pageId) => {
+    setError('')
+    setSavingPageId(pageId)
+    try {
+      await apiRequest('/api/integrations/meta/pages/select', {
+        method: 'POST',
+        token,
+        body: { page_id: pageId },
+      })
+      setPages([])
+      onSaved()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSavingPageId('')
+    }
+  }
+
+  return (
+    <article className="integration-panel">
+      <div className="panel-heading">
+        <span className="panel-icon">{icon}</span>
+        <div>
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </div>
+      </div>
+
+      <div className={facebookConnected ? 'connection-state connected' : 'connection-state'}>
+        <span>
+          {facebookConnected
+            ? 'Connected'
+            : saved?.oauth_authorized
+              ? 'Meta authorized'
+              : loading
+                ? 'Checking'
+                : 'Not connected'}
+        </span>
+        {facebookConnected && saved?.access_token_last4 && (
+          <small>Token ends in {saved.access_token_last4}</small>
+        )}
+      </div>
+
+      <div className="channel-list" aria-label="Connected Meta accounts">
+        <ChannelStatus
+          connected={facebookConnected}
+          icon={<MessageCircle size={18} />}
+          label="Facebook Messenger"
+          value={saved?.page_name || (saved?.page_id ? `Page ${saved.page_id}` : '')}
+        />
+        <ChannelStatus
+          connected={instagramConnected}
+          icon={<AtSign size={18} />}
+          label="Instagram DM"
+          value={
+            saved?.instagram_username ||
+            (saved?.instagram_business_account_id
+              ? `Account ${saved.instagram_business_account_id}`
+              : 'No linked Instagram Professional account')
+          }
+        />
+      </div>
+
+      {saved?.webhook_callback_url && (
+        <p className="saved-value muted-value">
+          <Link size={16} />
+          Webhook: {saved.webhook_callback_url}
+        </p>
+      )}
+
+      {canChoosePage && (
+        <div className="page-picker">
+          <div className="form-heading">
+            <h3>Select Facebook Page</h3>
+            <p>Instagram DMs connect automatically when the Page has a linked professional account.</p>
+          </div>
+
+          {pagesLoading && (
+            <p className="inline-status">
+              <RefreshCw className="spin" size={16} />
+              Loading Pages
+            </p>
+          )}
+
+          {!pagesLoading && pages.length === 0 && (
+            <p className="form-error">No manageable Facebook Pages were found for this Meta account.</p>
+          )}
+
+          {pages.map((page) => (
+            <button
+              className="page-option"
+              disabled={Boolean(savingPageId)}
+              key={page.id}
+              onClick={() => selectPage(page.id)}
+              type="button"
+            >
+              <span>
+                <strong>{page.name}</strong>
+                <small>
+                  {page.instagram_username
+                    ? `Instagram: @${page.instagram_username}`
+                    : 'Instagram not linked'}
+                </small>
+              </span>
+              {savingPageId === page.id ? (
+                <RefreshCw className="spin" size={18} />
+              ) : (
+                <ArrowRight size={18} />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {facebookConnected && !instagramConnected && (
+        <p className="form-error">
+          Instagram is not connected to this Page. Link an Instagram Professional account in
+          Meta Business Suite to enable Instagram DM replies.
+        </p>
+      )}
+
+      {error && <p className="form-error">{error}</p>}
+
+      <button
+        className="primary-button"
+        disabled={Boolean(savingPageId)}
+        onClick={connectMeta}
+        type="button"
+      >
+        {savingPageId === 'oauth' ? (
+          <RefreshCw className="spin" size={18} />
+        ) : (
+          <ExternalLink size={18} />
+        )}
+        {saved?.oauth_authorized || facebookConnected ? 'Reconnect Meta' : 'Connect Meta'}
+      </button>
+    </article>
+  )
+}
+
+function ChannelStatus({ connected, icon, label, value }) {
+  return (
+    <div className={connected ? 'channel-status connected' : 'channel-status'}>
+      <span className="channel-icon">{icon}</span>
+      <span>
+        <strong>{label}</strong>
+        <small>{connected ? value || 'Connected' : value || 'Not connected'}</small>
+      </span>
+      {connected ? <Check size={18} /> : <Circle size={18} />}
+    </div>
   )
 }
 
@@ -609,18 +755,9 @@ function LoadingScreen() {
   )
 }
 
-function initialValues(type) {
-  if (type === 'shopify') {
-    return {
-      store_domain: '',
-    }
-  }
-
+function initialValues() {
   return {
-    page_id: '',
-    access_token: '',
-    instagram_business_account_id: '',
-    webhook_verify_token: '',
+    store_domain: '',
   }
 }
 
@@ -630,6 +767,14 @@ function readShopifyOAuthResult() {
     connected: params.get('shopify') === 'connected',
     error: params.get('shopify_error') || '',
     shop: params.get('shop') || '',
+  }
+}
+
+function readMetaOAuthResult() {
+  const params = new URLSearchParams(window.location.search)
+  return {
+    authorized: params.get('meta') === 'authorized',
+    error: params.get('meta_error') || '',
   }
 }
 

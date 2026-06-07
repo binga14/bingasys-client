@@ -54,4 +54,4 @@ npm run preview
 - Forgot password and reset password screen
 - Protected dashboard after login
 - Shopify OAuth connection
-- Meta page, Instagram business account, and webhook token form
+- Meta OAuth connection with Facebook Page selection and Instagram account status

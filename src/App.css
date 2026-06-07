@@ -145,11 +145,16 @@ form {
 }
 
 .form-heading h2,
+.form-heading h3,
 .panel-heading h2 {
   margin: 0;
   color: #17201a;
   font-size: 1.45rem;
   line-height: 1.15;
+}
+
+.form-heading h3 {
+  font-size: 1rem;
 }
 
 .form-heading p,
@@ -425,6 +430,95 @@ input::placeholder {
   color: #4f5a53;
   font-weight: 800;
   overflow-wrap: anywhere;
+}
+
+.muted-value {
+  color: #657069;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.channel-list,
+.page-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.channel-status,
+.page-option,
+.inline-status {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(23, 32, 26, 0.12);
+  border-radius: 8px;
+  background: #f8f9f5;
+  color: #4f5a53;
+  padding: 12px;
+}
+
+.channel-status.connected {
+  border-color: rgba(11, 122, 80, 0.22);
+  background: #eef8f3;
+  color: #0a6543;
+}
+
+.channel-status > span:not(.channel-icon),
+.page-option span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.channel-status strong,
+.page-option strong {
+  color: #17201a;
+  font-size: 0.94rem;
+}
+
+.channel-status small,
+.page-option small {
+  color: #657069;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.channel-status svg:last-child,
+.page-option svg {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.channel-icon {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0b7a50;
+}
+
+.page-picker {
+  border-top: 1px solid rgba(23, 32, 26, 0.1);
+  padding-top: 18px;
+}
+
+.page-option {
+  width: 100%;
+  text-align: left;
+}
+
+.page-option:hover:not(:disabled) {
+  border-color: #0b7a50;
+  background: #eef8f3;
+}
+
+.inline-status {
+  color: #0b6f49;
+  font-weight: 800;
 }
 
 .integration-form {
