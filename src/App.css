@@ -28,7 +28,7 @@
 }
 
 .auth-copy h1,
-.dashboard-hero h1 {
+.section-heading h1 {
   max-width: 760px;
   margin: 0;
   color: #111812;
@@ -38,7 +38,7 @@
 }
 
 .auth-copy p,
-.dashboard-hero p {
+.section-heading p {
   max-width: 620px;
   margin: 0;
   color: #48524b;
@@ -299,44 +299,11 @@ input::placeholder {
   animation: spin 0.9s linear infinite;
 }
 
-.app-shell {
-  min-height: 100vh;
-  background: #f6f7f2;
-  padding: 24px;
-}
-
-.topbar,
-.dashboard-hero,
-.integration-grid {
-  width: min(1180px, 100%);
-  margin: 0 auto;
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid rgba(23, 32, 26, 0.12);
-  padding-bottom: 18px;
-}
-
-.topbar p {
-  margin: 4px 0 0;
-  color: #657069;
-}
-
-.dashboard-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 24px;
-  align-items: end;
-  padding: clamp(40px, 8vw, 84px) 0 32px;
-}
-
-.dashboard-hero h1 {
+/* The auth hero is a landing page; a workspace section heading is not. */
+.section-heading h1 {
   max-width: 820px;
-  font-size: clamp(2rem, 5vw, 4.6rem);
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  line-height: 1.15;
 }
 
 .eyebrow {
@@ -532,6 +499,533 @@ input::placeholder {
   }
 }
 
+
+/* ---------------------------------------------------------------- layout */
+
+.app-layout {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  /* A fixed height (not min-height) is what lets the panes below own their own
+     scrollbars. With min-height the grid grows with its content and the whole
+     window scrolls instead. dvh keeps mobile browser chrome from clipping it. */
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #f6f7f2;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-height: 0;
+  overflow-y: auto;
+  border-right: 1px solid rgba(23, 32, 26, 0.12);
+  background: #ffffff;
+  padding: 24px 18px;
+}
+
+.sidebar-brand {
+  padding: 0 8px;
+}
+
+.sidebar-nav {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar-nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 11px 12px;
+  color: #48524b;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-nav button:hover {
+  background: #f2f5f1;
+}
+
+.sidebar-nav button.active {
+  background: #e4f5ec;
+  color: #0a6543;
+}
+
+.sidebar-footer {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.sidebar-user {
+  margin: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  color: #657069;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* min-height:0 lets a flex child shrink below its content; without it the
+     inbox refuses to shrink and pushes the layout taller. Account settings can
+     still be long, so this pane scrolls — the page itself never does. */
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.section-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: end;
+  padding: 8px 0 28px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------------------------------------- platforms */
+
+.platform-messenger {
+  --platform-color: #0084ff;
+  --platform-surface: linear-gradient(135deg, #0084ff, #0064c8);
+}
+
+.platform-instagram {
+  --platform-color: #dd2a7b;
+  --platform-surface: linear-gradient(45deg, #f58529, #dd2a7b, #8134af);
+}
+
+.platform-avatar {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--platform-surface);
+  color: #ffffff;
+}
+
+.platform-avatar-initial {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.platform-avatar-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: var(--platform-color);
+  color: #ffffff;
+}
+
+.platform-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--platform-color) 32%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--platform-color) 10%, #ffffff);
+  padding: 5px 11px;
+  color: var(--platform-color);
+  font-size: 0.78rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------------- inbox */
+
+.inbox {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.inbox-banner {
+  width: 100%;
+}
+
+.banner-warning {
+  width: min(1180px, 100%);
+  margin: 0 auto 12px;
+  border: 1px solid rgba(196, 122, 12, 0.28);
+  border-radius: 8px;
+  background: #fdf5e6;
+  padding: 12px 14px;
+  color: #8a5a06;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.inbox-panes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  /* The implicit row is `auto`, which sizes to the tallest pane's content and
+     spills past the viewport. minmax(0, 1fr) pins it to the container height so
+     the panes scroll internally — the grid equivalent of min-height: 0. */
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+}
+
+.conversation-list,
+.message-thread {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(23, 32, 26, 0.12);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 18px 40px rgba(23, 32, 26, 0.06);
+}
+
+.conversation-list-header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(23, 32, 26, 0.1);
+  padding: 12px;
+}
+
+.list-title {
+  color: #17201a;
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  border: 1px solid rgba(23, 32, 26, 0.12);
+  border-radius: 999px;
+  background: #f2f5f1;
+  padding: 3px;
+}
+
+.segmented button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  padding: 6px 12px;
+  color: #657069;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.segmented button.active {
+  background: #ffffff;
+  color: #17201a;
+  box-shadow: 0 1px 3px rgba(23, 32, 26, 0.16);
+}
+
+.conversation-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.conversation-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  align-items: flex-start;
+  border: 0;
+  border-bottom: 1px solid rgba(23, 32, 26, 0.08);
+  border-left: 3px solid var(--platform-color);
+  background: #ffffff;
+  padding: 13px 14px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conversation-row:hover {
+  background: #fafcf9;
+}
+
+.conversation-row.active {
+  background: #f0f8f4;
+}
+
+.conversation-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.conversation-top {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.conversation-top strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #17201a;
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-top small {
+  flex-shrink: 0;
+  color: #7b8580;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.conversation-bottom {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.conversation-snippet {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #657069;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unread-pill {
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #0b7a50;
+  padding: 1px 8px;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.handled-tag {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  width: fit-content;
+  border-radius: 999px;
+  background: #fdf5e6;
+  padding: 2px 8px;
+  color: #8a5a06;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* ---------------------------------------------------------------- thread */
+
+.message-thread.empty {
+  display: grid;
+  place-items: center;
+}
+
+.thread-header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid rgba(23, 32, 26, 0.1);
+  padding: 13px 14px;
+}
+
+.thread-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  flex: 1;
+}
+
+.thread-identity strong {
+  min-width: 0;
+  overflow: hidden;
+  color: #17201a;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-identity small {
+  color: #7b8580;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Only useful on mobile, where the list and thread share one column. */
+.thread-back {
+  display: none;
+}
+
+.thread-notice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-bottom: 1px solid rgba(196, 122, 12, 0.2);
+  background: #fdf5e6;
+  padding: 9px 14px;
+  color: #8a5a06;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.thread-notice span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #0b6f49;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 900;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.thread-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 14px;
+}
+
+.bubble-row {
+  display: flex;
+}
+
+.bubble-row.out {
+  justify-content: flex-end;
+}
+
+.bubble {
+  display: grid;
+  gap: 4px;
+  max-width: min(72%, 520px);
+  border-radius: 14px;
+  padding: 9px 13px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bubble.in {
+  border-bottom-left-radius: 4px;
+  background: #f2f5f1;
+  color: #17201a;
+}
+
+.bubble.out {
+  border-bottom-right-radius: 4px;
+  background: #0b7a50;
+  color: #ffffff;
+}
+
+.bubble time {
+  font-size: 0.7rem;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.thread-error {
+  margin: 0 14px;
+}
+
+.composer {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  border-top: 1px solid rgba(23, 32, 26, 0.1);
+  padding: 12px 14px;
+}
+
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid rgba(23, 32, 26, 0.16);
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 10px 12px;
+  color: #17201a;
+  font: inherit;
+  font-size: 0.92rem;
+  resize: none;
+}
+
+.composer textarea:disabled {
+  background: #f2f5f1;
+  color: #7b8580;
+}
+
+.send-button {
+  width: 46px;
+  flex-shrink: 0;
+  padding: 0;
+  height: 44px;
+}
+
+.empty-state {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 34px 22px;
+  color: #7b8580;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 @media (max-width: 920px) {
   .auth-page {
     grid-template-columns: 1fr;
@@ -546,7 +1040,7 @@ input::placeholder {
     margin-top: 0;
   }
 
-  .dashboard-hero,
+  .section-heading,
   .integration-grid {
     grid-template-columns: 1fr;
   }
@@ -558,7 +1052,6 @@ input::placeholder {
 
 @media (max-width: 620px) {
   .auth-copy,
-  .app-shell,
   .compact-auth {
     padding: 20px;
   }
@@ -569,14 +1062,9 @@ input::placeholder {
   }
 
   .auth-copy h1,
-  .dashboard-hero h1 {
+  .section-heading h1 {
     font-size: 2.28rem;
     line-height: 1.02;
-  }
-
-  .topbar {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .secondary-button,
@@ -584,3 +1072,95 @@ input::placeholder {
     width: 100%;
   }
 }
+
+/* Tablet: the sidebar keeps its labels but the panes tighten. */
+@media (max-width: 1100px) {
+  .app-layout {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+
+  .sidebar {
+    padding: 20px 10px;
+  }
+
+  .sidebar-brand span,
+  .sidebar-nav button span,
+  .sidebar-user,
+  .sidebar-footer .secondary-button span {
+    display: none;
+  }
+
+  .sidebar-nav button,
+  .sidebar-footer .secondary-button {
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .inbox-panes {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  }
+}
+
+/* Phone: sidebar becomes a bottom tab bar and the inbox shows one pane. */
+@media (max-width: 720px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+    padding-bottom: 68px;
+  }
+
+  .sidebar {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    flex-direction: row;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-around;
+    border-top: 1px solid rgba(23, 32, 26, 0.14);
+    border-right: 0;
+    padding: 8px 10px;
+  }
+
+  .sidebar-brand {
+    display: none;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+  }
+
+  .sidebar-nav li {
+    flex: 1;
+  }
+
+  .sidebar-footer {
+    margin-top: 0;
+  }
+
+  .workspace {
+    padding: 16px;
+  }
+
+  .inbox-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One pane at a time: the list, or the open thread. */
+  .inbox.thread-open .conversation-list,
+  .inbox:not(.thread-open) .message-thread {
+    display: none;
+  }
+
+  .thread-back {
+    display: grid;
+  }
+
+  .bubble {
+    max-width: 84%;
+  }
+}
+
