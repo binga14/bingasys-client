@@ -7,12 +7,12 @@ import {
   KeyRound,
   Mail,
   MessageCircle,
-  RefreshCw,
   ShieldCheck,
   Store,
 } from 'lucide-react'
 import { apiRequest } from './api'
 import { AppShell } from './components/AppShell'
+import { Banner, BrandMark, Button, Field, IconButton, Spinner } from './components/ui'
 import './App.css'
 
 const TOKEN_KEY = 'bingasys_token'
@@ -77,6 +77,12 @@ function AuthScreen({ onAuth, error, setError }) {
   const title = mode === 'signup' ? 'Create your Bingasys account' : 'Welcome back'
   const action = mode === 'signup' ? 'Create account' : 'Sign in'
 
+  const switchMode = (next) => {
+    setMode(next)
+    setError('')
+    setNotice('')
+  }
+
   const submit = async (event) => {
     event.preventDefault()
     setLoading(true)
@@ -108,11 +114,11 @@ function AuthScreen({ onAuth, error, setError }) {
   return (
     <main className="auth-page">
       <section className="auth-copy" aria-label="Bingasys overview">
-        <div className="brand-mark">
-          <ShieldCheck size={24} />
-          <span>Bingasys</span>
-        </div>
-        <h1>Connect commerce, messages, and sales automation in one place.</h1>
+        <BrandMark withWordmark />
+        <h1>
+          Connect commerce, messages, and{' '}
+          <span className="text-grad">sales automation</span> in one place.
+        </h1>
         <p>
           Set up the store and account connections your sales assistant needs before
           it talks to buyers.
@@ -138,25 +144,17 @@ function AuthScreen({ onAuth, error, setError }) {
           <button
             className={mode === 'signup' ? 'active' : ''}
             type="button"
-            onClick={() => {
-              setMode('signup')
-              setError('')
-              setNotice('')
-            }}
+            onClick={() => switchMode('signup')}
           >
-            <ShieldCheck size={18} />
+            <ShieldCheck size={17} />
             Sign up
           </button>
           <button
             className={mode === 'login' ? 'active' : ''}
             type="button"
-            onClick={() => {
-              setMode('login')
-              setError('')
-              setNotice('')
-            }}
+            onClick={() => switchMode('login')}
           >
-            <KeyRound size={18} />
+            <KeyRound size={17} />
             Login
           </button>
         </div>
@@ -171,66 +169,61 @@ function AuthScreen({ onAuth, error, setError }) {
             </p>
           </div>
 
-          <label>
-            Email
-            <span className="field">
-              <Mail size={18} />
-              <input
-                autoComplete="email"
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="owner@example.com"
-                required
-                type="email"
-                value={email}
-              />
-            </span>
-          </label>
+          <Field
+            autoComplete="email"
+            icon={<Mail size={18} />}
+            label="Email"
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="owner@example.com"
+            required
+            type="email"
+            value={email}
+          />
 
           {mode !== 'forgot' && (
-            <label>
-              Password
-              <span className="field">
-                <KeyRound size={18} />
-                <input
-                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  minLength={8}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
-                  required
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                />
-                <button
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="icon-button"
+            <Field
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              icon={<KeyRound size={18} />}
+              label="Password"
+              minLength={8}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="At least 8 characters"
+              required
+              trailing={
+                <IconButton
+                  label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword((value) => !value)}
-                  type="button"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </span>
-            </label>
+                </IconButton>
+              }
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+            />
           )}
 
-          {error && <p className="form-error">{error}</p>}
-          {notice && <p className="form-success">{notice}</p>}
+          {error && (
+            <Banner inline tone="error">
+              {error}
+            </Banner>
+          )}
+          {notice && (
+            <Banner inline tone="success">
+              {notice}
+            </Banner>
+          )}
 
-          <button className="primary-button" disabled={loading} type="submit">
-            {loading ? <RefreshCw className="spin" size={18} /> : <ArrowRight size={18} />}
+          <Button block disabled={loading} type="submit">
+            {loading ? <Spinner /> : <ArrowRight size={18} />}
             {mode === 'forgot' ? 'Send reset link' : action}
-          </button>
+          </Button>
 
-          <button
-            className="text-button"
-            type="button"
-            onClick={() => {
-              setMode(mode === 'forgot' ? 'login' : 'forgot')
-              setError('')
-              setNotice('')
-            }}
+          <Button
+            variant="text"
+            onClick={() => switchMode(mode === 'forgot' ? 'login' : 'forgot')}
           >
             {mode === 'forgot' ? 'Back to login' : 'Forgot password?'}
-          </button>
+          </Button>
         </form>
       </section>
     </main>
@@ -266,37 +259,46 @@ function ResetPassword() {
   return (
     <main className="auth-page compact-auth">
       <section className="auth-panel reset-panel" aria-label="Reset password">
-        <div className="brand-mark">
-          <ShieldCheck size={24} />
-          <span>Bingasys</span>
-        </div>
+        <BrandMark withWordmark />
         <form onSubmit={submit}>
           <div className="form-heading">
             <h2>Set a new password</h2>
             <p>Choose a fresh password for your Bingasys account.</p>
           </div>
-          <label>
-            New password
-            <span className="field">
-              <KeyRound size={18} />
-              <input
-                autoComplete="new-password"
-                minLength={8}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                type="password"
-                value={password}
-              />
-            </span>
-          </label>
-          {!token && <p className="form-error">Missing reset token.</p>}
-          {error && <p className="form-error">{error}</p>}
-          {message && <p className="form-success">{message}</p>}
-          <button className="primary-button" disabled={loading || !token} type="submit">
-            {loading ? <RefreshCw className="spin" size={18} /> : <Check size={18} />}
+
+          <Field
+            autoComplete="new-password"
+            icon={<KeyRound size={18} />}
+            label="New password"
+            minLength={8}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+            type="password"
+            value={password}
+          />
+
+          {!token && (
+            <Banner inline tone="error">
+              Missing reset token.
+            </Banner>
+          )}
+          {error && (
+            <Banner inline tone="error">
+              {error}
+            </Banner>
+          )}
+          {message && (
+            <Banner inline tone="success">
+              {message}
+            </Banner>
+          )}
+
+          <Button block disabled={loading || !token} type="submit">
+            {loading ? <Spinner /> : <Check size={18} />}
             Update password
-          </button>
-          <a className="text-link" href="/">
+          </Button>
+
+          <a className="btn btn-text" href="/">
             Back to login
           </a>
         </form>
@@ -305,11 +307,10 @@ function ResetPassword() {
   )
 }
 
-
 function LoadingScreen() {
   return (
     <main className="loading-screen">
-      <RefreshCw className="spin" size={28} />
+      <Spinner size={28} />
       <span>Loading Bingasys</span>
     </main>
   )

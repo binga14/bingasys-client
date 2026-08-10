@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Inbox as InboxIcon, LogOut, Settings, ShieldCheck } from 'lucide-react'
+import { Inbox as InboxIcon, LogOut, Settings } from 'lucide-react'
 import { apiRequest } from '../api'
 import { readMetaOAuthResult, readShopifyOAuthResult } from '../oauthResult'
 import { AccountSettings } from './AccountSettings'
 import { Inbox } from './Inbox'
+import { Banner, BrandMark, Button } from './ui'
 
 const SECTIONS = [
   { id: 'inbox', label: 'Inbox', Icon: InboxIcon },
@@ -84,10 +85,7 @@ export function AppShell({ token, user, onLogout }) {
   return (
     <div className="app-layout">
       <nav className="sidebar" aria-label="Sections">
-        <div className="brand-mark compact sidebar-brand">
-          <ShieldCheck size={22} />
-          <span>Bingasys</span>
-        </div>
+        <BrandMark className="sidebar-brand" withWordmark />
 
         <ul className="sidebar-nav">
           {SECTIONS.map(({ id, label, Icon }) => (
@@ -109,18 +107,18 @@ export function AppShell({ token, user, onLogout }) {
           <p className="sidebar-user" title={user.email}>
             {user.email}
           </p>
-          <button className="secondary-button" onClick={onLogout} type="button">
+          <Button block onClick={onLogout} variant="ghost">
             <LogOut size={18} />
             <span>Logout</span>
-          </button>
+          </Button>
         </div>
       </nav>
 
       <main className="workspace">
         {(error || oauthError || metaOauthError) && (
-          <p className="banner-error">{error || oauthError || metaOauthError}</p>
+          <Banner tone="error">{error || oauthError || metaOauthError}</Banner>
         )}
-        {notice && <p className="banner-success">{notice}</p>}
+        {notice && <Banner tone="success">{notice}</Banner>}
 
         {activeSection === 'inbox' ? (
           <Inbox

@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { apiRequest } from '../api'
 import { ConversationList } from './ConversationList'
 import { MessageThread } from './MessageThread'
+import { Banner, Eyebrow } from './ui'
 
 const CONVERSATION_POLL_MS = 20000
 const THREAD_POLL_MS = 10000
+const MARK_SEEN_INTERVAL_MS = 30000
 
 export function Inbox({ instagramConnected, metaConnected, token }) {
   const [filter, setFilter] = useState('all')
@@ -19,6 +21,7 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
   // Mirror of `active` for the polling timers, which close over their first
   // render otherwise and would keep refreshing a thread the user has left.
   const activeRef = useRef(null)
+  const markSeenAtRef = useRef({})
 
   useEffect(() => {
     activeRef.current = active
@@ -34,7 +37,7 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
       }
       try {
         const data = await apiRequest(`/api/inbox/conversations?platform=${filter}`, { token })
-        setConversations(data.conversations || [])
+        setConversations(normalizeUnreadCounts(data.conversations || [], activeRef.current))
         setWarnings(data.errors || [])
         setError('')
       } catch (err) {
@@ -55,8 +58,13 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
         setThreadLoading(true)
       }
       try {
+        const markSeen = shouldMarkSeen(conversation, quiet, activeRef.current, markSeenAtRef)
+        const params = new URLSearchParams({
+          platform: conversation.platform,
+          mark_seen: markSeen ? 'true' : 'false',
+        })
         const data = await apiRequest(
-          `/api/inbox/conversations/${encodeURIComponent(conversation.id)}/messages?platform=${conversation.platform}`,
+          `/api/inbox/conversations/${encodeURIComponent(conversation.id)}/messages?${params}`,
           { token },
         )
         // A slow response for a thread the user already navigated away from
@@ -64,6 +72,7 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
         if (activeRef.current?.id === conversation.id) {
           setThread(data)
           setThreadError('')
+          setConversations((current) => normalizeUnreadCounts(current, conversation))
         }
       } catch (err) {
         if (activeRef.current?.id === conversation.id) {
@@ -113,6 +122,13 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
     setActive(conversation)
     setThread(null)
     setThreadError('')
+    setConversations((current) =>
+      current.map((item) =>
+        item.id === conversation.id && item.platform === conversation.platform
+          ? { ...item, unread_count: 0 }
+          : item,
+      ),
+    )
     loadThread(conversation)
   }
 
@@ -134,7 +150,7 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
     }
   }
 
-  const resumeAi = async () => {
+  const setAiEnabled = async (enabled) => {
     if (!active) {
       return
     }
@@ -142,7 +158,7 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
       await apiRequest(`/api/inbox/conversations/${encodeURIComponent(active.id)}/ai`, {
         method: 'POST',
         token,
-        body: { enabled: true, platform: active.platform },
+        body: { enabled, platform: active.platform },
       })
       await loadThread(active, { quiet: true })
       await loadConversations({ quiet: true })
@@ -155,7 +171,7 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
     return (
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Inbox</p>
+          <Eyebrow>Inbox</Eyebrow>
           <h1>Connect a Facebook Page to see your chats.</h1>
           <p className="muted-value">
             Open Account settings and connect Meta. Messenger and Instagram conversations
@@ -168,11 +184,15 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
 
   return (
     <div className={`inbox${active ? ' thread-open' : ''}`}>
-      {error && <p className="banner-error inbox-banner">{error}</p>}
+      {error && (
+        <Banner className="inbox-banner" tone="error">
+          {error}
+        </Banner>
+      )}
       {warnings.map((warning) => (
-        <p className="banner-warning inbox-banner" key={warning}>
+        <Banner className="inbox-banner" key={warning} tone="warning">
           {warning}
-        </p>
+        </Banner>
       ))}
 
       <div className="inbox-panes">
@@ -192,11 +212,45 @@ export function Inbox({ instagramConnected, metaConnected, token }) {
           error={threadError}
           loading={threadLoading}
           onBack={() => setActive(null)}
-          onResumeAi={resumeAi}
+          onSetAiEnabled={setAiEnabled}
           onSend={sendReply}
           thread={thread}
         />
       </div>
     </div>
   )
+}
+
+function normalizeUnreadCounts(conversations, active) {
+  if (!active) {
+    return conversations
+  }
+  return conversations.map((conversation) =>
+    conversation.id === active.id && conversation.platform === active.platform
+      ? { ...conversation, unread_count: 0 }
+      : conversation,
+  )
+}
+
+function shouldMarkSeen(conversation, quiet, active, markSeenAtRef) {
+  if (!active || active.id !== conversation.id || active.platform !== conversation.platform) {
+    return false
+  }
+  if (!quiet) {
+    markSeenAtRef.current[conversationKey(conversation)] = Date.now()
+    return true
+  }
+
+  const key = conversationKey(conversation)
+  const now = Date.now()
+  const lastMarkedAt = markSeenAtRef.current[key] || 0
+  if (now - lastMarkedAt < MARK_SEEN_INTERVAL_MS) {
+    return false
+  }
+  markSeenAtRef.current[key] = now
+  return true
+}
+
+function conversationKey(conversation) {
+  return `${conversation.platform}:${conversation.id}`
 }

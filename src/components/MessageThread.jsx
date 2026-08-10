@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Bot, RefreshCw, Send } from 'lucide-react'
+import { ArrowLeft, Bot, MessageSquareText, Send, UserRound } from 'lucide-react'
 import { PlatformBadge } from './PlatformBadge'
+import { Banner, Button, EmptyState, IconButton, InlineStatus, Spinner } from './ui'
 import { clockTime } from '../time'
 
 export function MessageThread({
@@ -8,12 +9,13 @@ export function MessageThread({
   error,
   loading,
   onBack,
-  onResumeAi,
+  onSetAiEnabled,
   onSend,
   thread,
 }) {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
+  const [aiUpdating, setAiUpdating] = useState(false)
   const scrollRef = useRef(null)
   const composerRef = useRef(null)
   const hasPositionedRef = useRef(false)
@@ -63,12 +65,27 @@ export function MessageThread({
   if (!conversation) {
     return (
       <div className="message-thread empty">
-        <p className="empty-state">Select a conversation to read and reply.</p>
+        <EmptyState icon={<MessageSquareText size={24} />} title="No conversation selected">
+          Pick a chat on the left to read it and reply.
+        </EmptyState>
       </div>
     )
   }
 
   const canReply = thread ? thread.can_reply : true
+  const aiPaused = Boolean(thread?.ai_paused)
+
+  const toggleAi = async () => {
+    if (!thread || aiUpdating) {
+      return
+    }
+    setAiUpdating(true)
+    try {
+      await onSetAiEnabled(aiPaused)
+    } finally {
+      setAiUpdating(false)
+    }
+  }
 
   const submit = async (event) => {
     event.preventDefault()
@@ -89,42 +106,42 @@ export function MessageThread({
   return (
     <div className="message-thread">
       <header className="thread-header">
-        <button
-          aria-label="Back to conversations"
-          className="icon-button thread-back"
-          onClick={onBack}
-          type="button"
-        >
+        <IconButton className="thread-back" label="Back to conversations" onClick={onBack}>
           <ArrowLeft size={18} />
-        </button>
+        </IconButton>
         <div className="thread-identity">
           <strong>{conversation.participant_name}</strong>
           {conversation.participant_handle && <small>@{conversation.participant_handle}</small>}
         </div>
+        <button
+          className={`ai-control-button${aiPaused ? ' paused' : ''}`}
+          disabled={!thread || aiUpdating}
+          onClick={toggleAi}
+          type="button"
+        >
+          {aiUpdating ? (
+            <Spinner size={16} />
+          ) : aiPaused ? (
+            <Bot size={16} />
+          ) : (
+            <UserRound size={16} />
+          )}
+          <span>{aiPaused ? 'Give back to AI' : 'Take control'}</span>
+        </button>
         <PlatformBadge platform={conversation.platform} withLabel />
       </header>
 
-      {thread?.ai_paused && (
+      {aiPaused && (
         <div className="thread-notice">
           <span>
             <Bot size={15} />
-            {`You are handling this chat. The AI takes over again ${
-              thread.ai_pause_minutes ?? 30
-            } minutes after your last reply.`}
+            You are handling this chat. AI will stay silent until you give control back.
           </span>
-          <button className="link-button" onClick={onResumeAi} type="button">
-            Hand back now
-          </button>
         </div>
       )}
 
       <div className="thread-scroll" ref={scrollRef}>
-        {loading && messages.length === 0 && (
-          <p className="inline-status">
-            <RefreshCw className="spin" size={16} />
-            Loading messages
-          </p>
-        )}
+        {loading && messages.length === 0 && <InlineStatus>Loading messages</InlineStatus>}
         {messages.map((message) => (
           <div className={`bubble-row ${message.direction}`} key={message.id}>
             <div className={`bubble ${message.direction}`}>
@@ -135,7 +152,11 @@ export function MessageThread({
         ))}
       </div>
 
-      {error && <p className="form-error thread-error">{error}</p>}
+      {error && (
+        <Banner className="thread-error" inline tone="error">
+          {error}
+        </Banner>
+      )}
 
       <form className="composer" onSubmit={submit}>
         <textarea
@@ -156,14 +177,14 @@ export function MessageThread({
           rows={2}
           value={draft}
         />
-        <button
+        <Button
           aria-label="Send reply"
-          className="primary-button send-button"
+          className="send-button"
           disabled={!canReply || sending || !draft.trim()}
           type="submit"
         >
-          {sending ? <RefreshCw className="spin" size={18} /> : <Send size={18} />}
-        </button>
+          {sending ? <Spinner /> : <Send size={18} />}
+        </Button>
       </form>
     </div>
   )

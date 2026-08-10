@@ -1,6 +1,7 @@
-import { Bot, RefreshCw, UserRound } from 'lucide-react'
+import { Bot, MessagesSquare, RefreshCw } from 'lucide-react'
 import { PLATFORMS } from '../platforms'
 import { PlatformAvatar } from './PlatformBadge'
+import { EmptyState, IconButton } from './ui'
 import { relativeTime } from '../time'
 
 export function ConversationList({
@@ -44,36 +45,35 @@ export function ConversationList({
         ) : (
           <span className="list-title">Conversations</span>
         )}
-        <button
-          aria-label="Refresh conversations"
-          className="icon-button"
-          disabled={loading}
-          onClick={onRefresh}
-          type="button"
-        >
+        <IconButton disabled={loading} label="Refresh conversations" onClick={onRefresh}>
           <RefreshCw className={loading ? 'spin' : ''} size={16} />
-        </button>
+        </IconButton>
       </div>
 
       <div className="conversation-scroll">
         {conversations.length === 0 && !loading && (
-          <p className="empty-state">
-            <UserRound size={20} />
-            No conversations yet. They appear here as buyers message you.
-          </p>
+          <EmptyState icon={<MessagesSquare size={24} />} title="No conversations yet">
+            They appear here as buyers message you.
+          </EmptyState>
         )}
 
         {conversations.map((conversation) => (
           <button
             aria-current={conversation.id === activeId}
-            className={`conversation-row platform-${conversation.platform}${
-              conversation.id === activeId ? ' active' : ''
-            }`}
+            className={[
+              'conversation-row',
+              `platform-${conversation.platform}`,
+              conversation.id === activeId ? 'active' : '',
+              conversation.unread_count > 0 ? 'unread' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             key={`${conversation.platform}:${conversation.id}`}
             onClick={() => onSelect(conversation)}
             type="button"
           >
             <PlatformAvatar
+              avatarUrl={conversation.participant_avatar_url}
               name={conversation.participant_name}
               platform={conversation.platform}
             />
@@ -85,7 +85,7 @@ export function ConversationList({
               <span className="conversation-bottom">
                 <small className="conversation-snippet">{conversation.snippet}</small>
                 {conversation.unread_count > 0 && (
-                  <span className="unread-pill">{conversation.unread_count}</span>
+                  <span className="unread-indicator" aria-label="Unread messages" />
                 )}
               </span>
               {conversation.ai_paused && (
